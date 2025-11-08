@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Python Quiz</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f0f4f8;padding:20px}
+        .container{max-width:700px;margin:0 auto;background:white;padding:30px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+        h1{color:#2c3e50;margin-bottom:10px;font-size:26px}.info{color:#7f8c8d;margin-bottom:25px;font-size:14px}
+        .progress{background:#e0e0e0;height:8px;border-radius:4px;margin-bottom:25px;overflow:hidden}
+        .progress-bar{background:#3498db;height:100%;width:0%;transition:width .3s}
+        .question-box{margin-bottom:25px}.question{font-size:18px;font-weight:bold;color:#34495e;margin-bottom:15px}
+        .answer{background:#f8f9fa;padding:12px;margin:8px 0;border:2px solid #e0e0e0;border-radius:6px;cursor:pointer;transition:all .2s}
+        .answer:hover{background:#e3f2fd;border-color:#3498db}.answer.selected{background:#e3f2fd;border-color:#3498db}
+        button{background:#3498db;color:white;border:none;padding:12px 30px;font-size:16px;border-radius:6px;cursor:pointer;margin:10px 5px 10px 0}
+        button:hover{background:#2980b9}button:disabled{background:#95a5a6;cursor:not-allowed}
+        button.secondary{background:#95a5a6}button.secondary:hover{background:#7f8c8d}
+        .result{display:none}.result.show{display:block}.score{font-size:48px;color:#3498db;text-align:center;margin:20px 0;font-weight:bold}
+        .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;margin:20px 0;text-align:center}
+        .stat{background:#f8f9fa;padding:15px;border-radius:6px}.stat-number{font-size:24px;font-weight:bold;color:#2c3e50}
+        .stat-label{font-size:12px;color:#7f8c8d;text-transform:uppercase}.review{margin-top:30px}
+        .review-item{background:#f8f9fa;padding:15px;margin-bottom:10px;border-radius:6px;border-left:4px solid #3498db}
+        .review-q{font-weight:bold;margin-bottom:8px}.review-ans{font-size:14px;margin:5px 0}
+        .review-ans.correct{color:#28a745}.review-ans.wrong{color:#dc3545}.hidden{display:none}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="start-page">
+            <h1>Python Quiz</h1>
+            <p class="info">Test your knowledge with Python programming questions</p>
+            <button id="start-btn">Start Quiz</button>
+        </div>
+        <div id="quiz" class="hidden">
+            <h1>Python Quiz</h1>
+            <p class="info">Answer questions about Python programming</p>
+            <div class="progress"><div class="progress-bar" id="progress"></div></div>
+            <div class="question-box">
+                <div class="question" id="question"></div>
+                <div id="answers"></div>
+            </div>
+            <button id="next" class="secondary hidden">Next Question</button>
+            <button id="submit" class="hidden">Submit Quiz</button>
+        </div>
+        <div id="result" class="result">
+            <h1>🎉 Quiz Complete!</h1>
+            <p class="info">Here's how you did</p>
+            <div class="score" id="score">0%</div>
+            <div class="stats">
+                <div class="stat"><div class="stat-number" id="total">10</div><div class="stat-label">Total</div></div>
+                <div class="stat"><div class="stat-number" id="correct" style="color:#28a745">0</div><div class="stat-label">Correct</div></div>
+                <div class="stat"><div class="stat-number" id="wrong" style="color:#dc3545">0</div><div class="stat-label">Wrong</div></div>
+            </div>
+            <div class="review"><h3>Your Answers:</h3><div id="reviewList"></div></div>
+            <button id="retry">Try Again</button>
+        </div>
+    </div>
+    <script>
+        let c=0,s=0,ans=[],sel=null,tot=0;async function load(){const r=await fetch(`/question/${c}`);const d=await r.json();if(d.error){res();return}document.getElementById('question').textContent=`${c+1}. ${d.q}`;const v=document.getElementById('answers');v.innerHTML='';d.options.forEach((o,i)=>{const e=document.createElement('div');e.className='answer';e.textContent=o;e.onclick=()=>pick(i);v.appendChild(e)});if(c===tot-1){document.getElementById('next').classList.add('hidden');document.getElementById('submit').classList.remove('hidden')}else{document.getElementById('next').classList.remove('hidden');document.getElementById('submit').classList.add('hidden')}upd()}function pick(i){sel=i;document.querySelectorAll('.answer').forEach((d,j)=>{d.classList.toggle('selected',j===i)})}document.getElementById('next').onclick=async()=>{if(sel===null){alert('Please select an answer');return}await fetch('/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({num:c,answer:sel})});c++;sel=null;load()};document.getElementById('submit').onclick=async()=>{if(sel===null){alert('Please select an answer');return}await fetch('/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({num:c,answer:sel})});res()};document.getElementById('start-btn').onclick=async()=>{document.getElementById('start-page').classList.add('hidden');document.getElementById('quiz').classList.remove('hidden');c=0;s=0;ans=[];sel=null;const r=await fetch('/question/0');const d=await r.json();if(d.q){const cr=await fetch('/results');const cd=await cr.json();tot=cd.total||5}load()};function upd(){const p=tot>0?((c+1)/tot*100):0;document.getElementById('progress').style.width=p+'%'}async function res(){const r=await fetch('/results');const d=await r.json();document.getElementById('quiz').classList.add('hidden');document.getElementById('result').classList.add('show');document.getElementById('score').textContent=d.percent+'%';document.getElementById('total').textContent=d.total;document.getElementById('correct').textContent=d.score;document.getElementById('wrong').textContent=d.wrong;const l=document.getElementById('reviewList');l.innerHTML='';d.review.forEach((x,i)=>{const e=document.createElement('div');e.className='review-item';e.innerHTML=`<div class="review-q">${i+1}. ${x.q}</div><div class="review-ans ${x.isCorrect?'correct':'wrong'}">Your: ${x.options[x.user]} ${x.isCorrect?'✓':'✗'}</div>${!x.isCorrect?`<div class="review-ans correct">Correct: ${x.options[x.correct]}</div>`:''}`;l.appendChild(e)})}document.getElementById('retry').onclick=()=>{document.getElementById('result').classList.remove('show');document.getElementById('start-page').classList.remove('hidden')};
+    </script>
+</body>
+</html>
